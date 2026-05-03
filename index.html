@@ -44,6 +44,21 @@
             letter-spacing: -0.5px;
         }
 
+        .title::after {
+            content: ' ⚡';
+            display: inline-block;
+            animation: bounce 0.6s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
         .subtitle {
             color: #94A3B8;
             font-size: 0.95rem;
@@ -323,6 +338,38 @@
                 opacity: 0.7;
             }
         }
+
+        .bounce-effect {
+            animation: cubeB 0.5s ease-out;
+        }
+
+        @keyframes cubeB {
+            0% {
+                transform: scale(1.2);
+            }
+            50% {
+                transform: scale(0.95);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .shake-effect {
+            animation: shake 0.3s;
+        }
+
+        @keyframes shake {
+            0%, 100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-5px);
+            }
+            75% {
+                transform: translateX(5px);
+            }
+        }
     </style>
 </head>
 <body>
@@ -348,17 +395,6 @@
                     <button class="btn-secondary" id="resetBtn">Reset</button>
                 </div>
 
-                <div class="instructions">
-                    <h3>How to Play</h3>
-                    <ol>
-                        <li>Click <strong>Start Game</strong></li>
-                        <li>Wait for the cube to turn green</li>
-                        <li>Click as fast as you can</li>
-                        <li>Your reaction time appears instantly</li>
-                        <li>Play multiple rounds to see statistics</li>
-                    </ol>
-                </div>
-
                 <div class="stats-grid">
                     <div class="stat-item">
                         <div class="stat-label">Best Time</div>
@@ -376,6 +412,17 @@
                         <div class="stat-label">False Starts</div>
                         <div class="stat-value" id="falseStarts">0</div>
                     </div>
+                </div>
+
+                <div class="instructions">
+                    <h3>How to Play</h3>
+                    <ol>
+                        <li>Click <strong>Start Game</strong> (if you're brave enough)</li>
+                        <li>Wait for the cube to turn green 👀</li>
+                        <li>Click as fast as you can (no telekinesis allowed)</li>
+                        <li>Get your reaction time instantly</li>
+                        <li>Compete with your own records 🏆</li>
+                    </ol>
                 </div>
             </div>
         </div>
@@ -485,15 +532,38 @@
             requestAnimationFrame(animate);
 
             if (animatedObject) {
-                animatedObject.rotation.x += 0.005;
-                animatedObject.rotation.y += 0.008;
+                const time = Date.now() * 0.001;
 
-                // Pulse effect during active state
-                if (gameState.phase === 'active') {
-                    const scale = 1 + Math.sin(Date.now() * 0.005) * 0.1;
-                    animatedObject.scale.set(scale, scale, scale);
+                // Vary rotation speed based on game state
+                if (gameState.phase === 'waiting') {
+                    animatedObject.rotation.x += 0.003;
+                    animatedObject.rotation.y += 0.004;
+                } else if (gameState.phase === 'active') {
+                    // Faster rotation when active
+                    animatedObject.rotation.x += 0.015;
+                    animatedObject.rotation.y += 0.02;
                 } else {
+                    animatedObject.rotation.x += 0.005;
+                    animatedObject.rotation.y += 0.008;
+                }
+
+                // Dynamic scaling effects
+                if (gameState.phase === 'active') {
+                    // Intense pulsing and bobbing
+                    const scale = 1 + Math.sin(time * 6) * 0.15;
+                    const bobbing = Math.sin(time * 4) * 0.3;
+                    animatedObject.scale.set(scale, scale, scale);
+                    animatedObject.position.y = bobbing;
+                } else if (gameState.phase === 'waiting') {
+                    // Subtle floating
+                    const subtle = Math.sin(time * 2) * 0.05;
                     animatedObject.scale.set(1, 1, 1);
+                    animatedObject.position.y = subtle;
+                } else {
+                    // Gentle idle animation
+                    const idle = Math.sin(time * 1.5) * 0.02;
+                    animatedObject.scale.set(1, 1, 1);
+                    animatedObject.position.y = idle;
                 }
             }
 
@@ -535,7 +605,14 @@
                 gameState.phase = 'idle';
                 updateUI();
                 updateObjectColor(0xEF4444); // Red - error
-                showResultModal('False Start!', 'You clicked too early. Wait for the cube to turn green.');
+                const falseStartMessages = [
+                    'False Start! 🚨 Easy there, trigger finger!',
+                    'Oops! Too eager? The cube wasn\'t ready yet.',
+                    'Slow down! Even ninjas wait for their cue.',
+                    'Jumping the gun, are we? 😅'
+                ];
+                const randomMsg = falseStartMessages[Math.floor(Math.random() * falseStartMessages.length)];
+                showResultModal(randomMsg, 'Wait for the green cube before clicking.');
                 return;
             }
 
@@ -554,7 +631,28 @@
                     document.getElementById('stateDisplay').classList.remove('pulse');
                 }, 600);
 
-                showResultModal('Great!', `Your reaction time: <strong>${Math.round(gameState.reactionTime)}ms</strong>`);
+                let message = `Your reaction time: <strong>${Math.round(gameState.reactionTime)}ms</strong>`;
+                let title = 'Great!';
+
+                // Add humorous feedback based on reaction time
+                if (gameState.reactionTime < 200) {
+                    title = '⚡ SUPERHUMAN! ⚡';
+                    message += '<br><small>You\'ve unlocked god mode! 🎮</small>';
+                } else if (gameState.reactionTime < 300) {
+                    title = '🚀 Speedy Gonzales!';
+                    message += '<br><small>Lightning fast reflexes detected!</small>';
+                } else if (gameState.reactionTime < 400) {
+                    title = '✨ Nice Shot!';
+                    message += '<br><small>Pretty solid reaction time!</small>';
+                } else if (gameState.reactionTime < 600) {
+                    title = '😌 Not Bad';
+                    message += '<br><small>Room for improvement, but we got there!</small>';
+                } else {
+                    title = '🐢 Slow Poke';
+                    message += '<br><small>Even the cube was faster! 😆</small>';
+                }
+
+                showResultModal(title, message);
             }
         }
 
