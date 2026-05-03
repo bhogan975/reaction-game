@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reaction Timer Game</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+            background: #0F172A;
+            color: #F1F5F9;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .header {
+            text-align: center;
+        }
+
+        .title {
+            font-family: 'Poppins', 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: #94A3B8;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .game-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .canvas-wrapper {
+            background: #1E293B;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 1;
+            border: 1px solid rgba(241, 245, 249, 0.1);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .controls-section {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .game-state {
+            background: #1E293B;
+            border: 1px solid rgba(241, 245, 249, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .state-label {
+            font-size: 0.875rem;
+            color: #94A3B8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .state-value {
+            font-family: 'Poppins', 'Outfit', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .state-value.ready {
+            color: #10B981;
+        }
+
+        .state-value.waiting {
+            color: #F59E0B;
+        }
+
+        .state-value.result {
+            color: #3B82F6;
+        }
+
+        .state-value.error {
+            color: #EF4444;
+        }
+
+        .state-value.idle {
+            color: #94A3B8;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            min-width: 120px;
+        }
+
+        .btn-primary {
+            background: #3B82F6;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #2563EB;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #1E293B;
+            color: #F1F5F9;
+            border: 1px solid rgba(241, 245, 249, 0.2);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #334155;
+            border-color: rgba(241, 245, 249, 0.4);
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .instructions {
+            background: #1E293B;
+            border: 1px solid rgba(241, 245, 249, 0.1);
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 0.875rem;
+            color: #CBD5E1;
+            line-height: 1.6;
+        }
+
+        .instructions h3 {
+            font-family: 'Poppins', 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+            color: #F1F5F9;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+            margin-bottom: 12px;
+        }
+
+        .instructions li {
+            margin-bottom: 6px;
+        }
+
+        .stats-grid {
+            background: #1E293B;
+            border: 1px solid rgba(241, 245, 249, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #94A3B8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-family: 'Poppins', 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #F1F5F9;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.95);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1E293B;
+            border: 1px solid rgba(241, 245, 249, 0.1);
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            max-width: 400px;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-title {
+            font-family: 'Poppins', 'Outfit', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .modal-message {
+            font-size: 0.95rem;
+            color: #CBD5E1;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            .game-section {
+                grid-template-columns: 1fr;
+            }
+
+            .title {
+                font-size: 1.75rem;
+            }
+
+            .container {
+                gap: 20px;
+            }
+
+            .stat-value {
+                font-size: 1.25rem;
+            }
+        }
+
+        .pulse {
+            animation: pulse 0.6s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">Reaction Timer</h1>
+            <p class="subtitle">Test your reflexes with 3D graphics</p>
+        </div>
+
+        <div class="game-section">
+            <div class="canvas-wrapper">
+                <canvas id="gameCanvas"></canvas>
+            </div>
+
+            <div class="controls-section">
+                <div class="game-state">
+                    <div class="state-label">Current State</div>
+                    <div class="state-value idle" id="stateDisplay">Ready</div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" id="startBtn">Start Game</button>
+                    <button class="btn-secondary" id="resetBtn">Reset</button>
+                </div>
+
+                <div class="instructions">
+                    <h3>How to Play</h3>
+                    <ol>
+                        <li>Click <strong>Start Game</strong></li>
+                        <li>Wait for the cube to turn green</li>
+                        <li>Click as fast as you can</li>
+                        <li>Your reaction time appears instantly</li>
+                        <li>Play multiple rounds to see statistics</li>
+                    </ol>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">Best Time</div>
+                        <div class="stat-value" id="bestTime">—</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Average Time</div>
+                        <div class="stat-value" id="avgTime">—</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Attempts</div>
+                        <div class="stat-value" id="attempts">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">False Starts</div>
+                        <div class="stat-value" id="falseStarts">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="resultModal">
+        <div class="modal-content">
+            <div class="modal-title" id="resultTitle">Reaction Time</div>
+            <div class="modal-message" id="resultMessage"></div>
+            <button class="btn-primary" onclick="document.getElementById('resultModal').classList.remove('active')">Continue</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // GAME STATE MANAGEMENT
+        // ============================================================================
+        const gameState = {
+            phase: 'idle', // idle, waiting, active, result
+            startTime: 0,
+            reactionTime: 0,
+            reactions: [],
+            falseStarts: 0,
+            randomDelay: 0,
+            waitingForClick: false,
+            gameRunning: false
+        };
+
+        // ============================================================================
+        // THREE.JS SETUP
+        // ============================================================================
+        let scene, camera, renderer, animatedObject;
+        const canvas = document.getElementById('gameCanvas');
+
+        function initThreeJS() {
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1E293B);
+
+            // Camera setup
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+            camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+            camera.position.z = 3;
+
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFShadowShadowMap;
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 7);
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+
+            // Create animated object (cube)
+            const geometry = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+            const material = new THREE.MeshPhongMaterial({
+                color: 0x94A3B8,
+                shininess: 100
+            });
+            animatedObject = new THREE.Mesh(geometry, material);
+            animatedObject.castShadow = true;
+            animatedObject.receiveShadow = true;
+            scene.add(animatedObject);
+
+            // Create edges for wireframe effect
+            const edges = new THREE.EdgesGeometry(geometry);
+            const wireframe = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({
+                color: 0x64748B,
+                linewidth: 2
+            }));
+            animatedObject.add(wireframe);
+
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize);
+
+            // Start animation loop
+            animate();
+        }
+
+        function onWindowResize() {
+            if (!camera || !renderer) return;
+            
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        function updateObjectColor(colorHex) {
+            if (animatedObject) {
+                animatedObject.material.color.setHex(colorHex);
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (animatedObject) {
+                animatedObject.rotation.x += 0.005;
+                animatedObject.rotation.y += 0.008;
+
+                // Pulse effect during active state
+                if (gameState.phase === 'active') {
+                    const scale = 1 + Math.sin(Date.now() * 0.005) * 0.1;
+                    animatedObject.scale.set(scale, scale, scale);
+                } else {
+                    animatedObject.scale.set(1, 1, 1);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // ============================================================================
+        // GAME LOGIC
+        // ============================================================================
+        function startGame() {
+            if (gameState.gameRunning) return;
+
+            gameState.gameRunning = true;
+            gameState.phase = 'waiting';
+            gameState.waitingForClick = false;
+            gameState.randomDelay = Math.random() * 4000 + 1000; // 1-5 seconds
+
+            updateUI();
+            updateObjectColor(0xF59E0B); // Amber - waiting
+
+            setTimeout(() => {
+                if (gameState.gameRunning && gameState.phase === 'waiting') {
+                    gameState.phase = 'active';
+                    gameState.startTime = performance.now();
+                    gameState.waitingForClick = true;
+                    updateUI();
+                    updateObjectColor(0x10B981); // Green - ready
+                }
+            }, gameState.randomDelay);
+        }
+
+        function handleClick() {
+            if (!gameState.gameRunning) return;
+
+            if (gameState.phase === 'waiting') {
+                // False start
+                gameState.falseStarts++;
+                gameState.gameRunning = false;
+                gameState.phase = 'idle';
+                updateUI();
+                updateObjectColor(0xEF4444); // Red - error
+                showResultModal('False Start!', 'You clicked too early. Wait for the cube to turn green.');
+                return;
+            }
+
+            if (gameState.phase === 'active') {
+                // Valid reaction
+                gameState.reactionTime = performance.now() - gameState.startTime;
+                gameState.reactions.push(gameState.reactionTime);
+                gameState.phase = 'result';
+                gameState.gameRunning = false;
+                updateUI();
+                updateObjectColor(0x3B82F6); // Blue - result
+
+                // Pulse animation
+                document.getElementById('stateDisplay').classList.add('pulse');
+                setTimeout(() => {
+                    document.getElementById('stateDisplay').classList.remove('pulse');
+                }, 600);
+
+                showResultModal('Great!', `Your reaction time: <strong>${Math.round(gameState.reactionTime)}ms</strong>`);
+            }
+        }
+
+        function resetGame() {
+            gameState.gameRunning = false;
+            gameState.phase = 'idle';
+            gameState.reactions = [];
+            gameState.falseStarts = 0;
+            gameState.startTime = 0;
+            gameState.reactionTime = 0;
+            gameState.waitingForClick = false;
+            updateUI();
+            updateObjectColor(0x94A3B8); // Gray - idle
+        }
+
+        function updateUI() {
+            const stateDisplay = document.getElementById('stateDisplay');
+
+            if (gameState.phase === 'waiting') {
+                stateDisplay.textContent = 'Wait...';
+                stateDisplay.className = 'state-value waiting';
+            } else if (gameState.phase === 'active') {
+                stateDisplay.textContent = 'Click!';
+                stateDisplay.className = 'state-value ready';
+            } else if (gameState.phase === 'result') {
+                stateDisplay.textContent = `${Math.round(gameState.reactionTime)}ms`;
+                stateDisplay.className = 'state-value result';
+            } else {
+                stateDisplay.textContent = 'Ready';
+                stateDisplay.className = 'state-value idle';
+            }
+
+            // Update stats
+            document.getElementById('attempts').textContent = gameState.reactions.length;
+            document.getElementById('falseStarts').textContent = gameState.falseStarts;
+
+            if (gameState.reactions.length > 0) {
+                const best = Math.min(...gameState.reactions);
+                const avg = gameState.reactions.reduce((a, b) => a + b, 0) / gameState.reactions.length;
+                document.getElementById('bestTime').textContent = `${Math.round(best)}ms`;
+                document.getElementById('avgTime').textContent = `${Math.round(avg)}ms`;
+            }
+
+            // Update button states
+            document.getElementById('startBtn').disabled = gameState.gameRunning;
+            document.getElementById('resetBtn').disabled = gameState.reactions.length === 0;
+        }
+
+        function showResultModal(title, message) {
+            document.getElementById('resultTitle').textContent = title;
+            document.getElementById('resultMessage').innerHTML = message;
+            document.getElementById('resultModal').classList.add('active');
+        }
+
+        // ============================================================================
+        // EVENT LISTENERS
+        // ============================================================================
+        document.getElementById('startBtn').addEventListener('click', () => {
+            if (gameState.phase === 'result' || gameState.phase === 'idle') {
+                startGame();
+            }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', resetGame);
+
+        document.addEventListener('click', (e) => {
+            // Don't trigger game click on button clicks or modal clicks
+            if (e.target.tagName === 'BUTTON' || e.target.closest('.modal')) return;
+            handleClick();
+        });
+
+        // Touch support for mobile
+        document.addEventListener('touchstart', (e) => {
+            if (e.target.tagName === 'BUTTON' || e.target.closest('.modal')) return;
+            handleClick();
+        });
+
+        // Keyboard support (spacebar)
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (gameState.phase === 'idle' || gameState.phase === 'result') {
+                    startGame();
+                } else {
+                    handleClick();
+                }
+            }
+        });
+
+        // ============================================================================
+        // INITIALIZATION
+        // ============================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initThreeJS();
+            updateUI();
+        });
+
+        // Handle visibility change for accurate timing
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && gameState.gameRunning) {
+                resetGame();
+            }
+        });
+    </script>
+</body>
+</html>
